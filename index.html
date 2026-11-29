@@ -453,7 +453,13 @@ function boardSvg() {
       g += '<text x="' + x.toFixed(1) + '" y="' + (ly(b, 0) - 6.5) + '" font-size="6.5" text-anchor="middle" fill="#f3dfb8">' + (b * 40 + k + 1) + '</text>';
     });
   }
-    // Mark the classic skunk lines at 90 and 60 points on both player lanes.   [[60, '#f5cf57'], [90, '#ff8c75']].forEach(([score, color]) => {     const b = Math.floor((score - 1) / 40), i = (score - 1) % 40;     const x = b === 1 ? hx(39 - i) : hx(i);     for (let l = 0; l < 2; l++) g += '<circle cx="' + x.toFixed(1) + '" cy="' + ly(b, l) + '" r="3.5" fill="none" stroke="' + color + '" stroke-width="1.4"/>';   });
+  g += '<circle cx="' + fin[0] + '" cy="' + fin[1] + '" r="6" fill="#f2c14e" stroke="#7a5600"/><text x="' + fin[0] + '" y="' + (fin[1] + 15) + '" font-size="7" text-anchor="middle" fill="#f3dfb8">121</text>';
+  // Mark the classic skunk lines at 90 and 60 points on both player lanes.
+  [[60, '#f5cf57'], [90, '#ff8c75']].forEach(([score, color]) => {
+    const b = Math.floor((score - 1) / 40), i = (score - 1) % 40;
+    const x = b === 1 ? hx(39 - i) : hx(i);
+    for (let l = 0; l < 2; l++) g += '<circle cx="' + x.toFixed(1) + '" cy="' + ly(b, l) + '" r="3.5" fill="none" stroke="' + color + '" stroke-width="1.4"/>';
+  });
   g += '<circle cx="11" cy="' + ly(0, 0) + '" r="2.6" fill="#2a170a"/><circle cx="11" cy="' + ly(0, 1) + '" r="2.6" fill="#2a170a"/>';
   [0, 1].forEach(p => {
     const col = p ? 'var(--p1)' : 'var(--p0)';
@@ -461,7 +467,8 @@ function boardSvg() {
     g += '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1] + '" r="3" fill="' + col + '" opacity=".6"/>';
     g += '<circle cx="' + b[0].toFixed(1) + '" cy="' + b[1] + '" r="4.2" fill="' + col + '" stroke="#fff" stroke-width="1.3"/>';
   });
-  return '<svg class="board" viewBox="0 0 360 126" role="img" aria-label="Cribbage board. ' + esc(nameOf(0)) + ' ' + S.sc[0] + ', ' + esc(nameOf(1)) + ' ' + S.sc[1] + '. Skunk line at 90; double skunk line at 60.">' + g + '</svg>' +     '<div class="small" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:-2px 0 8px"><span><b style="color:#ff8c75">○ 90</b> skunk line</span><span><b style="color:#b58b00">○ 60</b> double skunk line</span></div>'; viewBox="0 0 360 126" role="img" aria-label="Cribbage board. ' + esc(nameOf(0)) + ' ' + S.sc[0] + ', ' + esc(nameOf(1)) + ' ' + S.sc[1] + '. Skunk line at 90; double skunk line at 60.">' + g + '</svg>' +     '<div class="small" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:-2px 0 8px"><span><b style="color:#ff8c75">○ 90</b> skunk line</span><span><b style="color:#b58b00">○ 60</b> double skunk line</span></div>'; viewBox="0 0 360 126" role="img" aria-label="Cribbage board. ' + esc(nameOf(0)) + ' ' + S.sc[0] + ', ' + esc(nameOf(1)) + ' ' + S.sc[1] + '">' + g + '</svg>';
+  return '<svg class="board" viewBox="0 0 360 126" role="img" aria-label="Cribbage board. ' + esc(nameOf(0)) + ' ' + S.sc[0] + ', ' + esc(nameOf(1)) + ' ' + S.sc[1] + '. Skunk line at 90; double skunk line at 60.">' + g + '</svg>' +
+    '<div class="small" style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:-2px 0 8px"><span><b style="color:#ff8c75">○ 90</b> skunk line</span><span><b style="color:#b58b00">○ 60</b> double skunk line</span></div>';
 }
 function shareMsg() { return S.ph === 'lobby' ? 'Join my cribbage game:' : S.ph === 'over' ? 'Our cribbage game is over:' : 'Your turn in cribbage:'; }
 function sendPanel() {
