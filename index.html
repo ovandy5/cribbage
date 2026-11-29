@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#084a2f">
+<title>Cribbage by Link</title>
+<style>
+:root{--felt:#0d6a43;--felt2:#073d27;--card:#fffdf7;--red:#c62828;--ink:#1c1c1c;--gold:#f2c14e;--p0:#ff5a4f;--p1:#58b4ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--felt2);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,var(--felt) 0%,var(--felt2) 75%) fixed}
+#app{max-width:560px;margin:0 auto;padding:10px 10px 48px}
+h1{font-family:"Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;font-size:26px;margin:4px 0 8px;font-weight:700}
+h2,h3{font-family:"Iowan Old Style",Palatino,Georgia,serif}
+.nav{display:flex;gap:8px;margin-bottom:6px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.btn{min-height:54px;padding:0 18px;border-radius:14px;border:0;background:var(--gold);color:#241a00;font-weight:700;font-size:17px;width:100%}
+.btn.sec{background:rgba(255,255,255,.16);color:#fff}
+.btn.small{min-height:42px;width:auto;font-size:14px;padding:0 14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;gap:8px}
+.row>.btn{flex:1}
+.panel{background:rgba(0,0,0,.27);border-radius:14px;padding:12px 14px;margin:10px 0}
+.panel p{margin:0 0 10px;line-height:1.45}
+.panel ul{margin:6px 0 0;padding-left:20px;line-height:1.5}
+.banner{font-size:18px;line-height:1.35;font-weight:600;background:rgba(255,255,255,.13)}
+.score{display:flex;gap:8px;margin:4px 0}
+.pl{flex:1;background:rgba(0,0,0,.27);border-radius:14px;padding:8px 12px;border:2px solid transparent}
+.pl.me{border-color:rgba(255,255,255,.5)}
+.pl .nm{font-weight:700;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pl .pts{font-size:34px;font-weight:800;line-height:1.1}
+.pl .sub{font-size:13px;opacity:.8;min-height:16px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.p0{background:var(--p0)}.dot.p1{background:var(--p1)}
+svg.board{width:100%;height:auto;display:block;margin:6px 0;border-radius:12px}
+.felt{background:rgba(0,0,0,.2);border-radius:14px;padding:10px;margin:10px 0}
+.cap{font-size:13px;opacity:.85;text-align:center;margin-bottom:4px}
+.mid{display:flex;justify-content:space-around;align-items:flex-start;gap:8px;margin-top:8px}
+.cell{text-align:center}
+.count{font-size:40px;font-weight:800;line-height:1}
+.count small{font-size:16px;font-weight:600;opacity:.8}
+.hand{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.hand.nowrap{flex-wrap:nowrap}
+.card{--w:min(14.2vw,64px);position:relative;display:block;width:var(--w);height:calc(var(--w)*1.42);background:var(--card);color:var(--ink);border:1px solid #b9b3a3;border-radius:7px;padding:0;font-weight:700;box-shadow:0 2px 4px rgba(0,0,0,.4);flex:0 0 auto;user-select:none;-webkit-user-select:none;font-family:Georgia,"Times New Roman",serif}
+.card.red{color:var(--red)}
+.card .cr{position:absolute;top:3px;left:4px;font-size:calc(var(--w)*.34);line-height:1}
+.card .cs{position:absolute;top:calc(var(--w)*.38 + 2px);left:4px;font-size:calc(var(--w)*.3);line-height:1}
+.card .cc{position:absolute;right:3px;bottom:1px;font-size:calc(var(--w)*.62);line-height:1}
+.card.sm{--w:min(10.5vw,44px)}
+.card.sel{transform:translateY(-12px);outline:3px solid var(--gold);outline-offset:0}
+.card.dim{opacity:.35}
+.card.starter{outline:2px dashed var(--gold);outline-offset:1px}
+.card.back{background:repeating-linear-gradient(45deg,#18408f 0 5px,#2a5bcb 5px 10px);border:2px solid #fff}
+.card .badge{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--w)*.5);color:#fff;font-weight:800;text-shadow:0 1px 3px #000}
+.sep{align-self:center;font-weight:800;padding:0 2px}
+.show h3{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
+.show .say{font-weight:600;margin-top:8px}
+.msg{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;margin:8px 0;word-break:break-all;font-size:14px}
+textarea.link{width:100%;height:58px;margin-top:8px;border-radius:10px;border:0;padding:8px;font-size:12px;resize:none}
+input.nick{width:100%;min-height:54px;border-radius:12px;border:0;padding:0 14px;font-size:20px;margin:6px 0 12px;color:#111}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:20;overflow:auto;padding:12px}
+.sheet{max-width:560px;margin:0 auto;background:#fffdf7;color:#222;border-radius:14px;padding:16px 18px 20px;line-height:1.5}
+.sheet h2{margin-top:0}.sheet h3{margin:16px 0 4px}
+.sheet p{margin:6px 0}.sheet li{margin:3px 0}
+.small{font-size:14px;opacity:.9}
+.link-btn{background:none;border:0;color:#fff;text-decoration:underline;padding:10px 4px;font-size:15px}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .12s}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>This game needs JavaScript. Please turn it on in your browser settings.</noscript>
+<script>
+// ===================== ENGINE START (no screen code in this part) =====================
+const SUITS = ['♠', '♥', '♦', '♣'];
+const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const PLURAL = ['Aces', '2s', '3s', '4s', '5s', '6s', '7s', '8s', '9s', '10s', 'Jacks', 'Queens', 'Kings'];
+const rk = c => c % 13;                       // rank 0..12 (Ace..King)
+const su = c => Math.floor(c / 13);           // suit 0..3
+const val = c => Math.min(rk(c) + 1, 10);     // counting value
+const cname = c => RANKS[rk(c)] + SUITS[su(c)];
+const isRed = c => su(c) === 1 || su(c) === 2;
+const sortCards = a => a.slice().sort((x, y) => rk(x) - rk(y) || su(x) - su(y));
+
+function rnd(n) {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n;
+    let x;
+    do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+    return x % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+function shuffled() {
+  const d = [];
+  for (let i = 0; i < 52; i++) d.push(i);
+  for (let i = 51; i > 0; i--) { const j = rnd(i + 1); const t = d[i]; d[i] = d[j]; d[j] = t; }
+  return d;
+}
+
+// ---- Scoring a hand or crib (the "show") ----
+function scoreHand(hand, starter, isCrib) {
+  const all = hand.concat([starter]), n = all.length, items = [];
+  // fifteens
+  for (let m = 1; m < (1 << n); m++) {
+    let sum = 0; const pick = [];
+    for (let i = 0; i < n; i++) if (m & (1 << i)) { sum += val(all[i]); pick.push(all[i]); }
+    if (sum === 15) items.push({ pts: 2, say: '15', text: 'Fifteen for 2: ' + sortCards(pick).map(cname).join(' + ') });
+  }
+  // pairs
+  for (let r = 0; r < 13; r++) {
+    const g = all.filter(c => rk(c) === r), k = g.length, cs = g.map(cname).join(' ');
+    if (k === 2) items.push({ pts: 2, say: 'pair', text: 'Pair of ' + PLURAL[r] + ' for 2: ' + cs });
+    else if (k === 3) items.push({ pts: 6, say: 'pair royal', text: 'Three ' + PLURAL[r] + ' (a “pair royal”) for 6: ' + cs });
+    else if (k === 4) items.push({ pts: 12, say: 'double pair royal', text: 'Four ' + PLURAL[r] + ' (a “double pair royal”) for 12: ' + cs });
+  }
+  // runs (longest length only; every distinct run of that length counts)
+  for (let L = 5; L >= 3; L--) {
+    let found = 0;
+    for (let m = 1; m < (1 << n); m++) {
+      const pick = [];
+      for (let i = 0; i < n; i++) if (m & (1 << i)) pick.push(all[i]);
+      if (pick.length !== L) continue;
+      const rs = pick.map(rk).sort((a, b) => a - b);
+      let ok = true;
+      for (let i = 1; i < L; i++) if (rs[i] !== rs[i - 1] + 1) { ok = false; break; }
+      if (ok) { found++; items.push({ pts: L, say: 'run of ' + L, text: 'Run of ' + L + ' for ' + L + ': ' + sortCards(pick).map(cname).join(' ') }); }
+    }
+    if (found) break;
+  }
+  // flush
+  if (hand.every(c => su(c) === su(hand[0]))) {
+    if (su(starter) === su(hand[0])) items.push({ pts: 5, say: 'flush', text: 'Flush of 5 for 5: all five cards are ' + SUITS[su(starter)] });
+    else if (!isCrib) items.push({ pts: 4, say: 'flush', text: 'Flush of 4 for 4: the four hand cards are all ' + SUITS[su(hand[0])] });
+  }
+  // nobs
+  hand.forEach(c => {
+    if (rk(c) === 10 && su(c) === su(starter)) items.push({ pts: 1, say: 'nobs', text: 'Nobs for 1: ' + cname(c) + ' matches the suit of the starter card' });
+  });
+  let total = 0;
+  const spoken = items.map(it => { total += it.pts; return it.say + '-' + total; }).join(', ');
+  return { total, items, spoken };
+}
+
+// ---- Scoring during the play (pegging) ----
+function pegScore(sq, ct) {
+  const parts = []; let pts = 0;
+  if (ct === 15) { pts += 2; parts.push('fifteen (2)'); }
+  if (ct === 31) { pts += 2; parts.push('thirty-one (2)'); }
+  let m = 1;
+  while (m < sq.length && rk(sq[sq.length - 1 - m]) === rk(sq[sq.length - 1])) m++;
+  if (m === 2) { pts += 2; parts.push('pair (2)'); }
+  else if (m === 3) { pts += 6; parts.push('three of a kind (6)'); }
+  else if (m >= 4) { pts += 12; parts.push('four of a kind (12)'); }
+  for (let k = Math.min(sq.length, 7); k >= 3; k--) {
+    const rs = sq.slice(-k).map(rk).sort((a, b) => a - b);
+    let ok = true;
+    for (let i = 1; i < k; i++) if (rs[i] !== rs[i - 1] + 1) { ok = false; break; }
+    if (ok) { pts += k; parts.push('run of ' + k + ' (' + k + ')'); break; }
+  }
+  return { pts, parts };
+}
+
+// ---- Game state and moves ----
+function randId() { let s = ''; for (let i = 0; i < 6; i++) s += '0123456789abcdefghijklmnopqrstuvwxyz'[rnd(36)]; return s; }
+function newGame(name) {
+  return { v: 1, g: randId(), n: 0, nm: [name, ''], sc: [0, 0], pv: [0, 0], d: 0, ph: 'lobby',
+    h: [[], []], k: [[], []], cr: [], dk: [], st: -1, t: 1, a: 0, sq: [], ct: 0, sd: 0, w: -1, lg: [], hn: 0 };
+}
+function deal(S) {
+  const d = shuffled();
+  S.h = [sortCards(d.slice(0, 6)), sortCards(d.slice(6, 12))];
+  S.dk = d.slice(12);
+  S.k = [[], []]; S.cr = []; S.st = -1; S.sq = []; S.ct = 0; S.sd = 0;
+  S.ph = 'discard'; S.hn = (S.hn || 0) + 1;
+}
+function award(S, seat, pts, why) {
+  S.lg.push(S.nm[seat] + ' scores ' + pts + ' — ' + why + '.');
+  if (pts <= 0) return;
+  S.pv[seat] = S.sc[seat];
+  S.sc[seat] += pts;
+  if (S.sc[seat] >= 121) {
+    S.sc[seat] = 121; S.ph = 'over'; S.w = seat; S.t = 1 - S.a;
+    S.lg.push(S.nm[seat] + ' reaches 121 and wins the game!');
+  }
+}
+function canPlay(S, seat) { return S.h[seat].some(c => S.ct + val(c) <= 31); }
+function resetCount(S) { S.sq = []; S.ct = 0; S.lg.push('The count goes back to 0.'); }
+function enterShow(S) {
+  S.ph = 'show'; S.sq = []; S.ct = 0; S.sd = 0;
+  const nd = 1 - S.d;
+  const steps = [[nd, S.k[nd], false, 'the hand'], [S.d, S.k[S.d], false, 'the hand'], [S.d, S.cr, true, 'the crib']];
+  for (const [who, cards, crib, label] of steps) {
+    const r = scoreHand(cards, S.st, crib);
+    award(S, who, r.total, label);
+    S.sd++;
+    if (S.ph === 'over') return;
+  }
+  S.t = 1 - S.a;
+}
+function afterPlay(S, seat, made31) {
+  const opp = 1 - seat;
+  if (S.h[0].length === 0 && S.h[1].length === 0) {
+    if (!made31) award(S, seat, 1, 'last card');
+    if (S.ph === 'play') enterShow(S);
+    return;
+  }
+  if (made31) { resetCount(S); S.t = S.h[opp].length ? opp : seat; return; }
+  if (canPlay(S, opp)) { S.t = opp; return; }
+  if (S.h[opp].length) S.lg.push(S.nm[opp] + ' can’t play: “Go”.');
+  if (canPlay(S, seat)) { S.t = seat; return; }
+  award(S, seat, 1, 'go (last card played in this count)');
+  if (S.ph !== 'play') return;
+  resetCount(S);
+  S.t = S.h[opp].length ? opp : seat;
+}
+
+// act(): apply one move and return a NEW state, or null if the move is not allowed.
+function act(S0, seat, type, arg) {
+  if (!S0 || S0.ph === 'over' || S0.t !== seat) return null;
+  const S = JSON.parse(JSON.stringify(S0));
+  const me = S.nm[seat], L = s => S.lg.push(s);
+  if (S.a !== seat) S.lg = [];          // control changed hands: start a fresh "what happened" list
+  S.a = seat;
+  if (type === 'join') {
+    if (S.ph !== 'lobby' || seat !== 1) return null;
+    let name = String(arg || '').trim().slice(0, 16) || 'Player 2';
+    if (name.toLowerCase() === S.nm[0].toLowerCase()) name += ' 2';
+    S.nm[1] = name; S.d = rnd(2);
+    L('Coin flip: ' + S.nm[S.d] + ' deals first.');
+    deal(S); S.t = 1;
+  } else if (type === 'discard') {
+    if (S.ph !== 'discard' || S.h[seat].length !== 6 || !Array.isArray(arg) || arg.length !== 2 || arg[0] === arg[1]) return null;
+    if (!arg.every(c => S.h[seat].includes(c))) return null;
+    S.h[seat] = S.h[seat].filter(c => !arg.includes(c));
+    S.cr.push(arg[0], arg[1]);
+    L(me + ' put 2 cards in the crib.');
+    if (S.h[0].length === 4 && S.h[1].length === 4) { S.ph = 'cut'; S.t = 1 - S.d; }
+    else S.t = 1 - seat;
+  } else if (type === 'cut') {
+    if (S.ph !== 'cut' || seat !== 1 - S.d) return null;
+    S.st = S.dk[rnd(S.dk.length)]; S.dk = [];
+    S.k = [S.h[0].slice(), S.h[1].slice()];
+    L(me + ' cut the starter card: ' + cname(S.st) + '.');
+    S.ph = 'play'; S.t = 1 - S.d; S.sq = []; S.ct = 0;
+    if (rk(S.st) === 10) award(S, S.d, 2, 'his heels (a Jack was cut)');
+  } else if (type === 'play') {
+    if (S.ph !== 'play' || !S.h[seat].includes(arg) || S.ct + val(arg) > 31) return null;
+    S.h[seat] = S.h[seat].filter(c => c !== arg);
+    S.sq.push(arg); S.ct += val(arg);
+    L(me + ' plays ' + cname(arg) + ' — count ' + S.ct + '.');
+    const made31 = S.ct === 31, r = pegScore(S.sq, S.ct);
+    if (r.pts) award(S, seat, r.pts, r.parts.join(' + '));
+    if (S.ph === 'play') afterPlay(S, seat, made31);
+  } else if (type === 'next') {
+    if (S.ph !== 'show') return null;
+    S.d = 1 - S.d; deal(S); S.t = seat;
+    L(me + ' dealt a new hand. ' + S.nm[S.d] + ' is the dealer.');
+  } else return null;
+  S.n++;
+  S.lg = S.lg.slice(-16);
+  return S;
+}
+
+// ---- Packing the state into a link (scrambled, not locked) ----
+const SECRET = 'cribbage-by-link/v1';
+function h32(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function stream(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 24) & 255;
+  };
+}
+function b64u(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '=';
+  const s = atob(str), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+function encodeState(S) {
+  const bytes = new TextEncoder().encode(JSON.stringify(S));
+  const s0 = rnd(256), s1 = rnd(256), ks = stream(h32(SECRET + s0 + ':' + s1));
+  let chk = 0; for (let i = 0; i < bytes.length; i++) chk = (chk * 31 + bytes[i]) & 0xFFFF;
+  const out = new Uint8Array(bytes.length + 4);
+  out[0] = s0; out[1] = s1;
+  for (let i = 0; i < bytes.length; i++) out[2 + i] = bytes[i] ^ ks();
+  out[2 + bytes.length] = (chk >> 8) ^ ks();
+  out[3 + bytes.length] = (chk & 255) ^ ks();
+  return b64u(out);
+}
+function validState(S) {
+  const isCard = c => Number.isInteger(c) && c >= 0 && c < 52;
+  const cards = a => Array.isArray(a) && a.length <= 52 && a.every(isCard);
+  const seat = x => x === 0 || x === 1;
+  const two = (a, f) => Array.isArray(a) && a.length === 2 && a.every(f);
+  const score = x => Number.isInteger(x) && x >= 0 && x <= 121;
+  return !!S && S.v === 1 && typeof S.g === 'string' && /^[a-z0-9]{1,12}$/.test(S.g) && Number.isInteger(S.n) && S.n >= 0 &&
+    two(S.nm, x => typeof x === 'string' && x.length <= 40) && two(S.sc, score) && two(S.pv, score) &&
+    seat(S.d) && ['lobby', 'discard', 'cut', 'play', 'show', 'over'].includes(S.ph) &&
+    two(S.h, cards) && two(S.k, cards) && cards(S.cr) && cards(S.dk) && cards(S.sq) && (S.st === -1 || isCard(S.st)) &&
+    seat(S.t) && seat(S.a) && Number.isInteger(S.ct) && S.ct >= 0 && S.ct <= 31 && Number.isInteger(S.sd) && S.sd >= 0 && S.sd <= 3 &&
+    (S.w === -1 || seat(S.w)) && Array.isArray(S.lg) && S.lg.every(x => typeof x === 'string' && x.length < 300) && Number.isInteger(S.hn) &&
+    (S.ph !== 'show' || (isCard(S.st) && S.k.every(k => k.length === 4) && S.cr.length === 4));
+}
+function decodeState(str) {
+  const u = unb64u(str);
+  if (u.length < 8) throw new Error('short');
+  const ks = stream(h32(SECRET + u[0] + ':' + u[1])), p = new Uint8Array(u.length - 2);
+  for (let i = 0; i < p.length; i++) p[i] = u[2 + i] ^ ks();
+  const n = p.length - 2; let chk = 0;
+  for (let i = 0; i < n; i++) chk = (chk * 31 + p[i]) & 0xFFFF;
+  if (((p[n] << 8) | p[n + 1]) !== chk) throw new Error('checksum');
+  const S = JSON.parse(new TextDecoder().decode(p.slice(0, n)));
+  if (!validState(S)) throw new Error('shape');
+  return S;
+}
+// ===================== ENGINE END =====================
+
+// ===================== SCREEN CODE =====================
+const app = document.getElementById('app');
+let S = null, seat = null, mode = 'home', sel = [], overlay = null, curLink = '';
+const memSeat = {};
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+function seatFor(g) {
+  let v = null;
+  try { v = sessionStorage.getItem('crib-seat-' + g); } catch (e) { }
+  if (v === null && memSeat[g] !== undefined) v = memSeat[g];
+  return v === null ? null : +v;
+}
+function setSeat(g, s) { memSeat[g] = s; try { sessionStorage.setItem('crib-seat-' + g, String(s)); } catch (e) { } seat = s; }
+function toTop() { try { window.scrollTo(0, 0); } catch (e) { } }
+
+function persist() {
+  const seen = parseInt(lsGet('crib-n-' + S.g) || '0', 10);
+  lsSet('crib-n-' + S.g, String(Math.max(seen, S.n)));
+  const enc = encodeState(S);
+  curLink = location.href.split('#')[0] + '#' + enc;
+  try { history.replaceState(null, '', '#' + enc); } catch (e) { location.hash = enc; }
+}
+
+function route() {
+  sel = []; overlay = null;
+  const h = location.hash.replace(/^#/, '');
+  if (!h) { S = null; mode = 'home'; render(); return; }
+  try { S = decodeState(h); } catch (e) { S = null; mode = 'bad'; render(); return; }
+  curLink = location.href;
+  const seen = parseInt(lsGet('crib-n-' + S.g) || '-1', 10);
+  if (S.n < seen) { mode = 'old'; render(); return; }
+  lsSet('crib-n-' + S.g, String(Math.max(seen, S.n)));
+  seat = seatFor(S.g);
+  mode = seat === null ? (S.ph === 'lobby' ? 'join' : 'whoami') : 'game';
+  render(); toTop();
+}
+
+// ---------- small view helpers ----------
+function cardHtml(c, o) {
+  o = o || {};
+  const cls = 'card' + (isRed(c) ? ' red' : '') + (o.sm ? ' sm' : '') + (o.sel ? ' sel' : '') + (o.dim ? ' dim' : '') + (o.starter ? ' starter' : '');
+  const inner = '<span class="cr">' + RANKS[rk(c)] + '</span><span class="cs">' + SUITS[su(c)] + '</span><span class="cc">' + SUITS[su(c)] + '</span>';
+  const label = RANKS[rk(c)] + ' of ' + ['spades', 'hearts', 'diamonds', 'clubs'][su(c)];
+  if (o.tap) return '<button class="' + cls + '" data-card="' + c + '" aria-label="' + label + '"' + (o.dim ? ' disabled' : '') + '>' + inner + '</button>';
+  return '<div class="' + cls + '" role="img" aria-label="' + label + '">' + inner + '</div>';
+}
+function backHtml(n, sm) { return '<div class="card back' + (sm ? ' sm' : '') + '">' + (n !== undefined ? '<span class="badge">' + n + '</span>' : '') + '</div>'; }
+const nameOf = i => S.nm[i] || 'Opponent';
+
+function header() {
+  return '<h1>♠ Cribbage by Link ♥</h1><div class="nav"><button class="btn small sec" data-do="rules">Rules</button><button class="btn small sec" data-do="help">How to play this site</button></div>';
+}
+function scoreboard() {
+  return '<div class="score">' + [0, 1].map(i =>
+    '<div class="pl' + (i === seat ? ' me' : '') + '"><div class="nm"><span class="dot p' + i + '"></span>' + esc(nameOf(i)) + (i === seat ? ' (you)' : '') + '</div>' +
+    '<div class="pts">' + S.sc[i] + '</div><div class="sub">' + (S.ph !== 'lobby' && S.d === i ? 'Dealer · owns the crib' : '') + '</div></div>').join('') + '</div>';
+}
+function boardSvg() {
+  const left = 26, sp = 7.3, gap = 3.2, top = 6, bandH = 36, lane = 12;
+  const hx = i => left + i * sp + Math.floor(i / 5) * gap;
+  const ly = (b, l) => top + b * bandH + 12 + l * lane;
+  const fin = [hx(39) + 17, ly(2, 0.5)];
+  const pos = (s, l) => {
+    if (s <= 0) return [11, ly(0, l)];
+    if (s >= 121) return [fin[0], fin[1] + (l ? 4 : -4)];
+    const b = Math.floor((s - 1) / 40), i = (s - 1) % 40;
+    return [b === 1 ? hx(39 - i) : hx(i), ly(b, l)];
+  };
+  let g = '<rect width="360" height="126" rx="12" fill="#8a5a2b"/><rect x="2" y="2" width="356" height="122" rx="11" fill="none" stroke="#c99a5b" stroke-width="1.5"/>';
+  for (let b = 0; b < 3; b++) {
+    for (let l = 0; l < 2; l++) for (let i = 0; i < 40; i++) g += '<circle cx="' + hx(i).toFixed(1) + '" cy="' + ly(b, l) + '" r="2" fill="#2a170a"/>';
+    [9, 19, 29, 39].forEach(k => {
+      const x = b === 1 ? hx(39 - k) : hx(k);
+      g += '<text x="' + x.toFixed(1) + '" y="' + (ly(b, 0) - 6.5) + '" font-size="6.5" text-anchor="middle" fill="#f3dfb8">' + (b * 40 + k + 1) + '</text>';
+    });
+  }
+  g += '<circle cx="' + fin[0] + '" cy="' + fin[1] + '" r="6" fill="#f2c14e" stroke="#7a5600"/><text x="' + fin[0] + '" y="' + (fin[1] + 15) + '" font-size="7" text-anchor="middle" fill="#f3dfb8">121</text>';
+  g += '<circle cx="11" cy="' + ly(0, 0) + '" r="2.6" fill="#2a170a"/><circle cx="11" cy="' + ly(0, 1) + '" r="2.6" fill="#2a170a"/>';
+  [0, 1].forEach(p => {
+    const col = p ? 'var(--p1)' : 'var(--p0)';
+    const a = pos(S.pv[p], p), b = pos(S.sc[p], p);
+    g += '<circle cx="' + a[0].toFixed(1) + '" cy="' + a[1] + '" r="3" fill="' + col + '" opacity=".6"/>';
+    g += '<circle cx="' + b[0].toFixed(1) + '" cy="' + b[1] + '" r="4.2" fill="' + col + '" stroke="#fff" stroke-width="1.3"/>';
+  });
+  return '<svg class="board" viewBox="0 0 360 126" role="img" aria-label="Cribbage board. ' + esc(nameOf(0)) + ' ' + S.sc[0] + ', ' + esc(nameOf(1)) + ' ' + S.sc[1] + '">' + g + '</svg>';
+}
+function shareMsg() { return S.ph === 'lobby' ? 'Join my cribbage game:' : S.ph === 'over' ? 'Our cribbage game is over:' : 'Your turn in cribbage:'; }
+function sendPanel() {
+  const who = esc(S.nm[S.t] || 'your opponent');
+  return '<div class="panel"><b>' + (S.ph === 'lobby' ? 'Send this link to your opponent' : 'Send this link to ' + who + ' to continue') + '</b>' +
+    '<div class="msg">' + esc(shareMsg()) + ' <span class="small">(your link follows)</span></div>' +
+    '<div class="row"><button class="btn" data-do="copy">Copy link</button><button class="btn sec" data-do="share">Share</button></div>' +
+    '<textarea class="link" readonly aria-label="Your link" onfocus="this.select()">' + esc(curLink) + '</textarea></div>';
+}
+function statusText(mine) {
+  const me = seat, on = esc(nameOf(1 - seat));
+  switch (S.ph) {
+    case 'lobby': return 'Waiting for your opponent to open the link and join.';
+    case 'discard': return S.h[me].length === 6 ? 'Choose 2 cards to put in ' + (S.d === me ? 'your' : on + '’s') + ' crib.' : 'Waiting for ' + on + ' to choose their crib cards.';
+    case 'cut': return mine ? 'Cut the deck to turn up the starter card.' : 'Waiting for ' + on + ' to cut the deck.';
+    case 'play': return mine ? 'Your turn: play a card. The count is ' + S.ct + '.' : 'Waiting for ' + on + ' to play a card.';
+    case 'show': return mine ? 'Hands counted. Read the scoring below, then deal the next hand.' : 'Hands counted. Waiting for ' + on + ' to deal the next hand.';
+    case 'over': return 'Game over: ' + esc(nameOf(S.w)) + ' wins, ' + S.sc[S.w] + ' to ' + S.sc[1 - S.w] + '.';
+  }
+  return '';
+}
+function tableView() {
+  if (!['discard', 'cut', 'play'].includes(S.ph)) return '';
+  const opp = 1 - seat;
+  let h = '<div class="felt"><div class="cap">' + esc(nameOf(opp)) + '’s cards</div><div class="hand">' +
+    S.h[opp].map(() => backHtml(undefined, true)).join('') + '</div><div class="mid">';
+  h += '<div class="cell"><div class="cap">' + (S.st >= 0 ? 'Starter' : 'Deck') + '</div>' + (S.st >= 0 ? cardHtml(S.st, { sm: true, starter: true }) : backHtml(undefined, true)) + '</div>';
+  h += '<div class="cell"><div class="cap">' + esc(nameOf(S.d)) + '’s crib</div>' + backHtml(S.cr.length + '/4', true) + '</div>';
+  if (S.ph === 'play') h += '<div class="cell"><div class="cap">Count</div><div class="count">' + S.ct + '<small> / 31</small></div></div>';
+  h += '</div>';
+  if (S.ph === 'play' && S.sq.length) h += '<div class="cap" style="margin-top:10px">Cards played in this count</div><div class="hand">' + S.sq.map(c => cardHtml(c, { sm: true })).join('') + '</div>';
+  return h + '</div>';
+}
+function handView() {
+  if (!['discard', 'cut', 'play'].includes(S.ph)) return '';
+  const mine = S.t === seat, cards = S.h[seat];
+  const pick = mine && ((S.ph === 'discard' && cards.length === 6) || S.ph === 'play');
+  let h = '<div class="cap">Your cards</div><div class="hand nowrap">' +
+    cards.map(c => cardHtml(c, { tap: pick, sel: sel.includes(c), dim: pick && S.ph === 'play' && S.ct + val(c) > 31 })).join('') + '</div>';
+  if (mine && S.ph === 'discard' && cards.length === 6) h += '<button class="btn" data-do="discard"' + (sel.length === 2 ? '' : ' disabled') + '>' + (sel.length === 2 ? 'Put these 2 in the crib' : 'Pick ' + (2 - sel.length) + ' more card' + (sel.length === 1 ? '' : 's')) + '</button>';
+  if (mine && S.ph === 'cut') h += '<button class="btn" data-do="cut">Cut the deck</button>';
+  if (mine && S.ph === 'play') h += '<button class="btn" data-do="play"' + (sel.length ? '' : ' disabled') + '>' + (sel.length ? 'Play ' + cname(sel[0]) : 'Tap a card to select it') + '</button>';
+  return h;
+}
+function showView() {
+  if (!S.sd) return '';
+  const nd = 1 - S.d;
+  const steps = [[S.k[nd], false, nameOf(nd) + '’s hand'], [S.k[S.d], false, nameOf(S.d) + '’s hand (dealer)'], [S.cr, true, nameOf(S.d) + '’s crib']];
+  let h = '';
+  steps.slice(0, S.sd).forEach(st => {
+    const r = scoreHand(st[0], S.st, st[1]);
+    h += '<div class="panel show"><h3><span>' + esc(st[2]) + '</span><span>' + r.total + '</span></h3><div class="hand">' +
+      sortCards(st[0]).map(c => cardHtml(c, { sm: true })).join('') + '<span class="sep">+</span>' + cardHtml(S.st, { sm: true, starter: true }) + '</div>';
+    if (r.items.length) h += '<ul>' + r.items.map(i => '<li>' + esc(i.text) + '</li>').join('') + '</ul><div class="say">' + esc(r.spoken) + '</div>';
+    else h += '<p>No points. (A zero hand is nicknamed “nineteen”, because 19 is the one score that can’t happen.)</p>';
+    h += '</div>';
+  });
+  return h;
+}
+function logView() {
+  if (!S.lg.length) return '';
+  return '<div class="panel"><b>' + (S.a === seat ? 'Your moves this turn' : 'Since your last turn') + '</b><ul>' + S.lg.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+}
+function gameView() {
+  const mine = S.t === seat;
+  let h = scoreboard() + boardSvg() + '<div class="panel banner">' + statusText(mine) + '</div>';
+  if (!mine) h += sendPanel();
+  h += tableView() + handView() + showView();
+  if (S.ph === 'show' && mine) h += '<button class="btn" data-do="next">Deal next hand</button>';
+  if (S.ph === 'over') h += '<button class="btn sec" data-do="home">Start a new game</button>';
+  return h + logView();
+}
+function homeView() {
+  return '<div class="panel"><p>Play cribbage with one friend by passing a link back and forth in any chat app. No accounts, no app to install: the whole game lives inside the link.</p><button class="btn" data-do="new">New game</button></div>' +
+    '<div class="panel small">Did a friend send you a link? Just tap it. This page is only for starting a new game.</div>';
+}
+function newFormView() {
+  return '<div class="panel"><label for="nick"><b>Your nickname</b></label><input id="nick" class="nick" maxlength="16" autocomplete="off" placeholder="For example: Sam"><button class="btn" data-do="create">Create game</button><button class="link-btn" data-do="home">Back</button></div>';
+}
+function joinView() {
+  return '<div class="panel"><p><b>' + esc(S.nm[0]) + '</b> invited you to a game of cribbage.</p><label for="nick"><b>Pick your nickname</b></label><input id="nick" class="nick" maxlength="16" autocomplete="off" placeholder="For example: Alex"><button class="btn" data-do="join">Join the game</button></div>' +
+    '<button class="link-btn" data-do="host">I’m ' + esc(S.nm[0]) + ' and I started this game</button>';
+}
+function whoView() {
+  const a = S.t, b = 1 - S.t;
+  return '<div class="panel"><p>This link is waiting for <b>' + esc(nameOf(a)) + '</b>. Which player are you?</p>' +
+    '<button class="btn" data-do="iam" data-seat="' + a + '">I’m ' + esc(nameOf(a)) + '</button><div style="height:8px"></div>' +
+    '<button class="btn sec" data-do="iam" data-seat="' + b + '">I’m ' + esc(nameOf(b)) + ' (re-open my own link)</button>' +
+    '<p class="small" style="margin-top:10px">Pick carefully: this decides whose cards appear on this screen.</p></div>';
+}
+function badView() {
+  return '<div class="panel banner">This link looks damaged or cut off.</div><div class="panel"><p>Ask your opponent to send it again, and make sure the whole link is copied (it is long). If a chat app split it into two lines, copy both parts together.</p><button class="btn" data-do="home">Go to the start page</button></div>';
+}
+function oldView() {
+  return '<div class="panel banner">This is an older turn. Ask for the latest link.</div><div class="panel"><p>This device has already seen a newer turn of this game, so this link is out of date. Look for the most recent link your opponent sent.</p><button class="btn sec" data-do="home">Start a new game instead</button></div>';
+}
+function overlayView() {
+  const rules = '<h2>Cribbage rules (2 players)</h2>' +
+    '<p><b>Goal:</b> be first to score 121 points. Points are moved (“pegged”) on the board. The game ends the instant someone reaches 121, even in the middle of counting.</p>' +
+    '<h3>1. The deal</h3><p>One standard 52-card deck. Ace is low and worth 1. Number cards are worth their number. Jack, Queen and King are worth 10. Each player gets 6 cards. The dealer switches every hand.</p>' +
+    '<h3>2. The crib</h3><p>Each player secretly puts 2 cards face down in the “crib”, a fourth hand that belongs to the dealer and is counted last. Each player keeps 4 cards.</p>' +
+    '<h3>3. The cut</h3><p>The non-dealer cuts the deck and a card is turned face up: the “starter”. If it is a Jack, the dealer scores 2 (“his heels”).</p>' +
+    '<h3>4. The play (pegging)</h3><p>The non-dealer plays one card face up, then players take turns, adding to a running count that may never go over 31. If you cannot play without going over 31, you say “Go” (this site does that for you) and the other player keeps playing any cards that fit. When neither can play, the last player to play a card scores 1 for the go, and the count starts again from 0 with the other player leading. Playing the very last card of the hand also scores 1.</p>' +
+    '<ul><li>Count reaches exactly 15: 2 points</li><li>Count reaches exactly 31: 2 points (no extra point for go)</li><li>Card matches the previous card’s rank: pair 2, three of a kind 6, four of a kind 12</li><li>The latest 3 or more cards form a run in any order (such as 4, 6, 5): 1 point per card in the run</li></ul>' +
+    '<h3>5. The show</h3><p>Each hand is counted with its 4 cards plus the starter card (5 cards). Order: non-dealer’s hand, dealer’s hand, then the crib.</p>' +
+    '<ul><li><b>Fifteens:</b> every group of cards adding to 15 scores 2</li><li><b>Pairs:</b> pair 2, three of a kind 6, four of a kind 12</li><li><b>Runs:</b> 3 or more cards in rank order score 1 each. Duplicates make extra runs (3-4-4-5 has two runs of 3). Ace is low only; Queen-King-Ace is not a run.</li><li><b>Flush:</b> all 4 hand cards the same suit: 4 points, or 5 if the starter matches too. The crib only scores a flush if all 5 cards match.</li><li><b>Nobs:</b> a Jack in the hand or crib that matches the starter’s suit: 1 point</li></ul>' +
+    '<h3>Good to know</h3><p>The best possible hand is 29. The scores 19, 25, 26 and 27 are impossible. A hand worth nothing is jokingly called “nineteen”.</p>';
+  const help = '<h2>How to play this site</h2>' +
+    '<h3>Starting a game</h3><p>Player 1 taps <b>New game</b>, types a nickname, and taps <b>Create game</b>. Tap <b>Share</b> (or <b>Copy link</b>) and send the link to Player 2 in any chat app.</p>' +
+    '<h3>Joining</h3><p>Player 2 taps the link, types a nickname, and taps <b>Join the game</b>. A coin flip picks the first dealer. Player 2 chooses 2 crib cards first.</p>' +
+    '<h3>Taking turns</h3><p>Whenever the screen says “Send this link”, tap <b>Share</b> or <b>Copy link</b> and send it. Your opponent taps it, plays, and sends a new link back. That new link is your next turn. Several plays in a row may happen before a link is needed.</p>' +
+    '<h3>“Which player are you?”</h3><p>If you open a link on a device that does not know who you are, the site asks. Choose the name the link is waiting for. If you re-open a link you just sent, choose your own name.</p>' +
+    '<h3>“This is an older turn”</h3><p>Each link is one moment in the game. If you open an out-of-date link, the site tells you so. Find the newest link in your chat.</p>' +
+    '<h3>Playing both sides yourself (testing)</h3><p>Open the site in two browser tabs. Each tab remembers which player it is.</p>' +
+    '<h3>Honest limits</h3><p>The cards are scrambled inside the link so nobody can read them casually, but they are not locked. Someone with technical skill can decode a link and see both hands. Old links can also be re-opened on a device that has not seen a newer turn, which allows a “take-back”. Please play with friends you trust. Nothing is stored on any server; the link is the game.</p>';
+  return '<div class="ov"><div class="sheet">' + (overlay === 'rules' ? rules : help) + '<button class="btn" data-do="close" style="margin-top:14px">Close</button></div></div>';
+}
+
+function render(keep) {
+  const y = window.scrollY;
+  let h = header();
+  if (mode === 'home') h += homeView();
+  else if (mode === 'newform') h += newFormView();
+  else if (mode === 'bad') h += badView();
+  else if (mode === 'old') h += oldView();
+  else if (mode === 'join') h += joinView();
+  else if (mode === 'whoami') h += whoView();
+  else h += gameView();
+  if (overlay) h += overlayView();
+  app.innerHTML = h;
+  if (keep) { try { window.scrollTo(0, y); } catch (e) { } }
+}
+
+// ---------- actions ----------
+function doAct(type, arg) {
+  const T = act(S, seat, type, arg);
+  if (!T) return;
+  S = T; sel = []; persist(); render(); toTop();
+}
+function nick() { const el = document.getElementById('nick'); return el ? el.value.trim().slice(0, 16) : ''; }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 99999);
+    const ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+  } catch (e) { return false; }
+}
+async function handle(a, el) {
+  if (a === 'rules' || a === 'help') { overlay = a; render(true); return; }
+  if (a === 'close') { overlay = null; render(true); return; }
+  if (a === 'new') { mode = 'newform'; render(); return; }
+  if (a === 'home') { try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { } S = null; seat = null; mode = 'home'; render(); toTop(); return; }
+  if (a === 'create') {
+    S = newGame(nick() || 'Player 1'); setSeat(S.g, 0); mode = 'game'; persist(); render(); toTop(); return;
+  }
+  if (a === 'join') {
+    const T = act(S, 1, 'join', nick()); if (!T) return;
+    setSeat(S.g, 1); S = T; mode = 'game'; persist(); render(); toTop(); return;
+  }
+  if (a === 'host') { setSeat(S.g, 0); mode = 'game'; render(); return; }
+  if (a === 'iam') { setSeat(S.g, +el.dataset.seat); mode = 'game'; render(); toTop(); return; }
+  if (a === 'discard') { doAct('discard', sel.slice()); return; }
+  if (a === 'cut') { doAct('cut'); return; }
+  if (a === 'play') { doAct('play', sel[0]); return; }
+  if (a === 'next') { doAct('next'); return; }
+  if (a === 'copy') {
+    const ok = await copyText(shareMsg() + ' ' + curLink);
+    el.textContent = ok ? 'Copied ✓' : 'Press and hold the box below to copy';
+    setTimeout(() => { el.textContent = 'Copy link'; }, 2500); return;
+  }
+  if (a === 'share') {
+    if (navigator.share) { try { await navigator.share({ title: 'Cribbage', text: shareMsg(), url: curLink }); } catch (e) { } return; }
+    const ok = await copyText(shareMsg() + ' ' + curLink);
+    el.textContent = ok ? 'No share menu here: link copied ✓' : 'Copy the link from the box below';
+    setTimeout(() => { el.textContent = 'Share'; }, 3000);
+  }
+}
+function onCard(c) {
+  if (!S || S.t !== seat) return;
+  if (S.ph === 'discard' && S.h[seat].length === 6) sel = sel.includes(c) ? sel.filter(x => x !== c) : sel.concat([c]).slice(-2);
+  else if (S.ph === 'play') { if (S.ct + val(c) > 31) return; sel = sel[0] === c ? [] : [c]; }
+  else return;
+  render(true);
+}
+app.addEventListener('click', e => {
+  const t = e.target.closest('[data-do]');
+  if (t) { handle(t.dataset.do, t); return; }
+  const c = e.target.closest('[data-card]');
+  if (c) onCard(+c.dataset.card);
+});
+app.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'nick') { const b = app.querySelector('[data-do="create"],[data-do="join"]'); if (b) b.click(); }
+});
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
