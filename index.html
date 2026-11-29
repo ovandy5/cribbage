@@ -169,7 +169,7 @@ function randId() { let s = ''; for (let i = 0; i < 6; i++) s += '0123456789abcd
 function randRoomToken() { const b = new Uint8Array(24); crypto.getRandomValues(b); return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
 function newGame(name) {
   return { v: 1, g: randId(), rt: randRoomToken(), n: 0, nm: [name, ''], sc: [0, 0], pv: [0, 0], d: 0, ph: 'lobby',
-    h: [[], []], k: [[], []], cr: [], dk: [], st: -1, t: 1, a: 0, sq: [], ct: 0, sd: 0, w: -1, lg: [], hn: 0 };
+    h: [[], []], k: [[], []], cr: [], dk: [], st: -1, t: 1, a: 0, sq: [], ct: 0, sd: 0, w: -1, lg: [], audit: [], hn: 0 };
 }
 function deal(S) {
   const d = shuffled();
@@ -224,6 +224,8 @@ function act(S0, seat, type, arg) {
   if (!S0 || S0.ph === 'over' || S0.t !== seat) return null;
   const S = JSON.parse(JSON.stringify(S0));
   const me = S.nm[seat], L = s => S.lg.push(s);
+  if (!Array.isArray(S.audit)) S.audit = [[-1, 'Move history starts here; earlier moves were not saved.']];
+  const logStart = S.a === seat ? S.lg.length : 0;
   if (S.a !== seat) S.lg = [];          // control changed hands: start a fresh "what happened" list
   S.a = seat;
   if (type === 'join') {
@@ -238,7 +240,7 @@ function act(S0, seat, type, arg) {
     if (!arg.every(c => S.h[seat].includes(c))) return null;
     S.h[seat] = S.h[seat].filter(c => !arg.includes(c));
     S.cr.push(arg[0], arg[1]);
-    L(me + ' put 2 cards in the crib.');
+    L(me + ' put ' + arg.map(cname).join(' and ') + ' in the crib.');
     if (S.h[0].length === 4 && S.h[1].length === 4) { S.ph = 'cut'; S.t = 1 - S.d; }
     else S.t = 1 - seat;
   } else if (type === 'cut') {
@@ -261,6 +263,17 @@ function act(S0, seat, type, arg) {
     S.d = 1 - S.d; deal(S); S.t = seat;
     L(me + ' dealt a new hand. ' + S.nm[S.d] + ' is the dealer.');
   } else return null;
+  let auditText;
+  if (type === 'join') auditText = 'joined; coin flip: ' + S.nm[S.d] + ' deals';
+  else if (type === 'discard') auditText = 'put ' + arg.map(cname).join(' and ') + ' in the crib';
+  else if (type === 'cut') auditText = 'cut ' + cname(S.st);
+  else if (type === 'play') auditText = 'played ' + cname(arg) + ' (count ' + (S0.ct + val(arg)) + ')';
+  else auditText = 'dealt hand ' + S.hn + '; ' + S.nm[S.d] + ' is dealer';
+  const scoreChanges = S.sc.map((score, i) => score !== S0.sc[i] ? S.nm[i] + ' ' + S0.sc[i] + '→' + score : '').filter(Boolean);
+  if (scoreChanges.length) auditText += '; ' + scoreChanges.join(', ');
+  const scoringNotes = S.lg.slice(logStart).filter(line => line.includes(' scores '));
+  if (scoringNotes.length) auditText += ' (' + scoringNotes.join('; ') + ')';
+  S.audit.push([seat, auditText]);
   S.n++;
   S.lg = S.lg.slice(-16);
   return S;
@@ -306,7 +319,8 @@ function validState(S) {
     seat(S.d) && (S.rt === undefined || (typeof S.rt === 'string' && /^[a-f0-9]{48}$/.test(S.rt))) && ['lobby', 'discard', 'cut', 'play', 'show', 'over'].includes(S.ph) &&
     two(S.h, cards) && two(S.k, cards) && cards(S.cr) && cards(S.dk) && cards(S.sq) && (S.st === -1 || isCard(S.st)) &&
     seat(S.t) && seat(S.a) && Number.isInteger(S.ct) && S.ct >= 0 && S.ct <= 31 && Number.isInteger(S.sd) && S.sd >= 0 && S.sd <= 3 &&
-    (S.w === -1 || seat(S.w)) && Array.isArray(S.lg) && S.lg.every(x => typeof x === 'string' && x.length < 300) && Number.isInteger(S.hn) &&
+    (S.w === -1 || seat(S.w)) && Array.isArray(S.lg) && S.lg.every(x => typeof x === 'string' && x.length < 300) &&
+    (S.audit === undefined || (Array.isArray(S.audit) && S.audit.length <= 500 && S.audit.every(e => Array.isArray(e) && e.length === 2 && (e[0] === -1 || seat(e[0])) && typeof e[1] === 'string' && e[1].length <= 220))) && Number.isInteger(S.hn) &&
     (S.ph !== 'show' || (isCard(S.st) && S.k.every(k => k.length === 4) && S.cr.length === 4));
 }
 function decodeState(str) {
@@ -326,7 +340,7 @@ function decodeState(str) {
 // ===================== SCREEN CODE =====================
 const app = document.getElementById('app');
 let S = null, seat = null, mode = 'home', sel = [], overlay = null, curLink = '';
-// Set this to the deployed Worker WebSocket URL; empty keeps link-only mode.
+// Production Cloudflare Worker. Leave configured so Live Play is available on the published site.
 const LIVE_WS_URL = 'wss://long-voice-fd2fcribbage-live.ovandy5.workers.dev';
 let liveSocket = null;
 let liveInfo = { connected: false, online: [], live: false, invite: null, paused: false, graceExpired: [], deadline: 0, pending: false, error: '' };
@@ -532,6 +546,11 @@ function logView() {
   if (!S.lg.length) return '';
   return '<div class="panel"><b>' + (S.a === seat ? 'Your moves this turn' : 'Since your last turn') + '</b><ul>' + S.lg.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
 }
+function auditView() {
+  const audit = Array.isArray(S.audit) ? S.audit : [];
+  return '<details class="panel"><summary><b>Move history</b> · ' + audit.length + (audit.length === 1 ? ' entry' : ' entries') + '</summary>' +
+    (audit.length ? '<ol style="padding-left:24px">' + audit.map(e => '<li>' + (e[0] === -1 ? '<b>Note:</b> ' : '<b>' + esc(nameOf(e[0])) + ':</b> ') + esc(e[1]) + '</li>').join('') + '</ol>' : '<p class="small">Moves will appear here as the game is played.</p>') + '</details>';
+}
 function gameView() {
   const mine = S.t === seat;
   let h = scoreboard() + boardSvg() + '<div class="panel banner">' + statusText(mine) + '</div>';
@@ -540,7 +559,7 @@ function gameView() {
   h += tableView() + handView() + showView();
   if (S.ph === 'show' && mine) h += '<button class="btn" data-do="next">Deal next hand</button>';
   if (S.ph === 'over') h += '<button class="btn sec" data-do="home">Start a new game</button>';
-  return h + logView();
+  return h + logView() + auditView();
 }
 function homeView() {
   return '<div class="panel"><p>Play cribbage with one friend by passing a link back and forth in any chat app. No accounts, no app to install: the whole game lives inside the link.</p><button class="btn" data-do="new">New game</button></div>' +
@@ -581,6 +600,7 @@ function overlayView() {
     '<h3>Starting a game</h3><p>Player 1 taps <b>New game</b>, types a nickname, and taps <b>Create game</b>. Tap <b>Share</b> (or <b>Copy link</b>) and send the link to Player 2 in any chat app.</p>' +
     '<h3>Joining</h3><p>Player 2 taps the link, types a nickname, and taps <b>Join the game</b>. A coin flip picks the first dealer. Player 2 chooses 2 crib cards first.</p>' +
     '<h3>Taking turns</h3><p>Whenever the screen says “Send this link”, tap <b>Share</b> or <b>Copy link</b> and send it. Your opponent taps it, plays, and sends a new link back. That new link is your next turn. Several plays in a row may happen before a link is needed.</p>' +
+    '<p><b>Move history:</b> Open the collapsible <b>Move history</b> at the bottom of the game to review actions and score changes in order. It travels with the game link so both players see the same history. Games already underway begin recording when the next move is made; earlier moves cannot be recovered. The history is a review aid, not tamper-proof.</p>' +
     '<h3>Live Play (optional)</h3><p>Live Play lets you and your opponent finish the current hand together when you are both online. Open the same latest game link on each player’s device. If this is an older game, tap <b>Enable for this game</b> and send your opponent the refreshed link; both players need to open that link. When the Live Play panel says your opponent is here, either player can tap <b>Invite to live play</b>. The other player can accept or decline. Invitations expire after 30 seconds; if declined or unanswered, keep using link play and invite again later.</p>' +
     '<p>After accepting, the panel shows whose turn it is and a 2-minute turn timer. Moves update for both players automatically. If someone disconnects, the hand is saved while they have up to 90 seconds to reconnect. If the timer runs out or the reconnect window expires, the live hand pauses; either player can choose <b>Resume with link play</b> and continue by sharing turns. Live Play ends automatically when the hand is finished, and link play remains available.</p>' +
     '<h3>“Which player are you?”</h3><p>If you open a link on a device that does not know who you are, the site asks. Choose the name the link is waiting for. If you re-open a link you just sent, choose your own name.</p>' +
