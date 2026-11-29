@@ -327,7 +327,7 @@ function decodeState(str) {
 const app = document.getElementById('app');
 let S = null, seat = null, mode = 'home', sel = [], overlay = null, curLink = '';
 // Set this to the deployed Worker WebSocket URL; empty keeps link-only mode.
-const LIVE_WS_URL = '';
+const LIVE_WS_URL = 'wss://long-voice-fd2fcribbage-live.ovandy5.workers.dev';
 let liveSocket = null;
 let liveInfo = { connected: false, online: [], live: false, invite: null, paused: false, graceExpired: [], deadline: 0, pending: false, error: '' };
 const memSeat = {};
